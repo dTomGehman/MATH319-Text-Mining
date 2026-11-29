@@ -94,4 +94,32 @@ ggsave("reply_hist.png")
 # I used histograms and later decided to adjust the number of bars to 
 #   all possible values.  
 
-#I'll add some summary statistics and try subtracting them next
+
+# Now, we subtract the distributions and plot.  What is the difference between
+#  each reply's sentiment and the original comment's?  
+comment_sentiment_df = mutate(comment_sentiment_df, diff = reply_sentiment_df$total-total)
+
+ggplot(comment_sentiment_df, aes(x=total)) + 
+    geom_histogram(bins=101) + 
+    xlab("Sentiment score (difference)") +
+    ylab("Quantity") +
+    ggtitle("Distribution of Reply Sentiment Scores Subtracted by Comment Scores") +
+    xlim(-50, 50)
+ggsave("difference_hist.png")
+
+# quick function to print summary stats for each distribution
+summarystats = function(column) {
+    cat("min, q1, med, mean, q3, max\n", summary(column))
+    cat("\nStandard Deviation:", sd(column))
+    cat("\nVariance:", var(column), "\n")
+}
+
+cat("\n\nSummary stats---------------\n\n\n")
+cat("\nComments:  \n\n")
+summarystats(comment_sentiment_df$total)
+cat("\nReplies:  \n\n")
+summarystats(reply_sentiment_df$total)
+cat("\nComments - Replies:  \n\n")
+summarystats(comment_sentiment_df$diff)
+
+
