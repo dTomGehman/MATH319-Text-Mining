@@ -38,6 +38,9 @@ sums = word_sentiment_df %>% group_by(comment) %>% summarise(total = sum(value))
 # join this with the original list of comments
 comment_sentiment_df = comment_df %>% left_join(sums, by=join_by(comment))
 
+# set NAs to 0
+comment_sentiment_df = comment_sentiment_df %>% mutate(across(where(is.numeric), ~replace_na(., 0)))
+
 print(comment_sentiment_df, n=100)
 
 # let's see the happiest comments
@@ -46,3 +49,49 @@ comment_sentiment_df %>% arrange(desc(total)) %>% head(n=20)
 # uncomment if you want the pessimistic ones
 #comment_sentiment_df %>% arrange(total) %>% head(n=20)
 
+
+ggplot(comment_sentiment_df, aes(x=total)) + 
+    geom_histogram(bins=101) + 
+    xlab("Sentiment score") +
+    ylab("Quantity") +
+    ggtitle("Distribution of Sentiment Scores for Comments") +
+    xlim(-50, 50)
+ggsave("comment_hist.png")
+
+
+# now, quickly repeat this with each reply to the comments.  
+
+replytext = readLines("reply.txt")
+reply_df = tibble(comment=1:993337,  text=replytext)
+words_df2 = reply_df %>% unnest_tokens(word, text) 
+words_df2 = words_df2 %>% anti_join(stop_words)
+
+# get sentiment scores for each word (afinn:  -5 to 5 scale)
+word_sentiment_df2 = words_df2 %>% inner_join(get_sentiments("afinn"))
+# sum the scores for each comment
+sums = word_sentiment_df2 %>% group_by(comment) %>% summarise(total = sum(value))
+# join this with the original list of comments
+reply_sentiment_df = reply_df %>% left_join(sums, by=join_by(comment))
+# set NAs to 0
+reply_sentiment_df = reply_sentiment_df %>% mutate(across(where(is.numeric), ~replace_na(., 0)))
+print(reply_sentiment_df, n=100)
+# let's see the happiest comments
+reply_sentiment_df %>% arrange(desc(total)) %>% head(n=20)
+
+# uncomment if you want the pessimistic ones
+#reply_sentiment_df %>% arrange(total) %>% head(n=20)
+
+#there is one outlier with a sentiment of -3000.  
+ggplot(reply_sentiment_df, aes(x=total)) + 
+    geom_histogram(bins=101) + 
+    xlab("Sentiment score") +
+    ylab("Quantity") +
+    ggtitle("Distribution of Sentiment Scores of Replies") +
+    xlim(-50, 50)
+ggsave("reply_hist.png")
+
+# The distributions are very similar.  
+# I used histograms and later decided to adjust the number of bars to 
+#   all possible values.  
+
+#I'll add some summary statistics and try subtracting them next
