@@ -131,28 +131,43 @@ cat("\n\n")
 
 # now, a look at LDA
 
-#words_df_filtered = filter(words_df, word!="newlinechar")
-
-com_sample = comment_df[sample(nrow(comment_df), 20000), ]
+set.seed(1)
+# take a sample to reduce overhead; too expensive to do on my pc
+com_sample = comment_df[sample(nrow(comment_df), 100000), ]
 word_sample = com_sample %>% unnest_tokens(word, text)
+
+# remove stop words, numbers, and other uninformative words
 word_sample = anti_join(word_sample, stop_words)
 word_sample = filter(word_sample, word!="newlinechar")
+word_sample = filter(word_sample, word!="i.imgur.com")
+word_sample = filter(word_sample, word!="gt")
+word_sample = filter(word_sample, word!="amp")
+word_sample = filter(word_sample, word!="http")
+word_sample = filter(word_sample, word!="https")
 word_sample = filter(word_sample, !grepl("[0-9]", word))
 
+# make the document term matrix
 dtm = word_sample %>%
-  count(comment, word) %>%
-  cast_dtm(document = comment,
-           term = word,
-           value = n)
-model = LDA(dtm, k=10, control=list(seed=1))
+    count(comment, word) %>%
+    cast_dtm(document = comment,
+         term = word,
+         value = n)
+
+# run LDA
+# I found that lower values of k are less informative;
+#   higher values have a lot of junk topics but a few interesting
+#   patterns are still revealed.  
+# I saved the output of k=3 to another file because that was
+#   expensive to calculate
+model = LDA(dtm, k=20, control=list(seed=1))
 
 tidied = tidy(model, matrix="beta")
 
 top_terms <- tidied %>%
     group_by(topic) %>%
-    slice_max(beta, n = 10) %>% 
+    slice_max(beta, n = 15) %>% 
     ungroup() %>%
     arrange(topic, -beta)
 
-print(top_terms, n=100)
+print(top_terms, n=300)
 
