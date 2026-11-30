@@ -2,6 +2,7 @@
 
 library(tidyverse)
 library(tidytext)
+library(topicmodels)
 
 fromtext = readLines("from.txt")
 head(fromtext)
@@ -122,4 +123,36 @@ summarystats(reply_sentiment_df$total)
 cat("\nComments - Replies:  \n\n")
 summarystats(comment_sentiment_df$diff)
 
+# a slight, positive correlation.  
+cat("\nCorrelation between comment sentiment and reply sentiment:  \n")
+cor(comment_sentiment_df$total, reply_sentiment_df$total)
+cat("\n\n")
+
+
+# now, a look at LDA
+
+#words_df_filtered = filter(words_df, word!="newlinechar")
+
+com_sample = comment_df[sample(nrow(comment_df), 20000), ]
+word_sample = com_sample %>% unnest_tokens(word, text)
+word_sample = anti_join(word_sample, stop_words)
+word_sample = filter(word_sample, word!="newlinechar")
+word_sample = filter(word_sample, !grepl("[0-9]", word))
+
+dtm = word_sample %>%
+  count(comment, word) %>%
+  cast_dtm(document = comment,
+           term = word,
+           value = n)
+model = LDA(dtm, k=10, control=list(seed=1))
+
+tidied = tidy(model, matrix="beta")
+
+top_terms <- tidied %>%
+    group_by(topic) %>%
+    slice_max(beta, n = 10) %>% 
+    ungroup() %>%
+    arrange(topic, -beta)
+
+print(top_terms, n=100)
 
