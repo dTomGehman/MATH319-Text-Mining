@@ -157,7 +157,7 @@ dtm = word_sample %>%
 # I found that lower values of k are less informative;
 #   higher values have a lot of junk topics but a few interesting
 #   patterns are still revealed.  
-# I saved the output of k=3 to another file because that was
+# I saved the output of k=30 to another file because that was
 #   expensive to calculate
 model = LDA(dtm, k=20, control=list(seed=1))
 
